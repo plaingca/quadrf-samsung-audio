@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 import uuid
 
 from .quadrf_receiver import capture_clip, sound_check
-from .quadrf_stream import AUDIO_RATE, monitor
+from .quadrf_stream import AUDIO_RATE, monitor, track_speakers
 
 ASSETS = Path(__file__).parent / 'quadrf_web'
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/app.js': ('app.js', 'text/javascript'),
@@ -47,7 +47,7 @@ class ReceiverApp:
         with self.lock:
             return dict(job=self.job.copy(), last=self.last)
 
-    def start(self, options, live=False):
+    def start(self, options, live=False, tracking=False):
         if not isinstance(options, dict):
             raise ValueError('Expected capture settings')
         band, antenna, seconds = (options.get(key) for key in ('band', 'antenna', 'seconds'))
@@ -64,13 +64,14 @@ class ReceiverApp:
         with self.lock:
             if self.closing or (self.worker and self.worker.is_alive()):
                 raise RuntimeError('The receiver is busy.')
-            self.job = dict(phase='receiving', message='Receiving RF samples', headers=0, blocks=0, progress=0, live=live)
-            self.token = (key or uuid.uuid4().hex) if live else None
+            self.job = dict(phase='receiving', message='Scanning both speaker bands' if tracking else 'Receiving RF samples',
+                            band=band, headers=0, blocks=0, progress=0, live=live, tracking=tracking)
+            self.token = (key or uuid.uuid4().hex) if live or tracking else None
             self.pcm.clear()
             self.sequence = 0
             self.ready.notify_all()
             self.lease = time.monotonic() + 12
-            self.worker = threading.Thread(target=self._run, args=(band, antenna, seconds, live, gain))
+            self.worker = threading.Thread(target=self._run, args=(band, antenna, seconds, live, gain, tracking))
             self.worker.start()
             return self.token
 
@@ -98,7 +99,15 @@ class ReceiverApp:
             if state['state'] in ('Searching', 'Reacquiring'):
                 self.job.update(message='Searching for the speaker link', phase='receiving')
 
-    def _run(self, band, antenna, seconds, live, gain):
+    def _sources(self, band, visit, sources, headers, seconds):
+        with self.lock:
+            bands = dict(self.job.get('source_bands', {}))
+            bands[band] = dict(visit=visit, sources=sources)
+            self.job.update(source_bands=bands, headers=self.job['headers']+headers,
+                            seconds=round(self.job.get('seconds', 0)+seconds, 3),
+                            message='Tracking soundbar and speaker replies')
+
+    def _run(self, band, antenna, seconds, live, gain, tracking):
         def publish(result, clips):
             with self.lock:
                 self.job.update(result, phase='receiving' if live else 'done', progress=1)
@@ -118,7 +127,11 @@ class ReceiverApp:
             kwargs = {'beam_status': self._beam} if antenna == 'track' else {}
             if gain is not None:
                 kwargs['gain'] = gain
-            if live:
+            if tracking:
+                track_speakers(gain, self._sources, self.stopping)
+                with self.lock:
+                    self.job.update(phase='done', message='Speaker tracking stopped', tracking=False)
+            elif live:
                 self.live(band, antenna, seconds, self._progress, publish, self.stopping, **kwargs)
                 with self.lock:
                     self.job.update(phase='done', message='Live listening stopped', live=False)
@@ -126,7 +139,7 @@ class ReceiverApp:
                 publish(*self.capture(band, antenna, seconds, self._progress, **kwargs))
         except Exception as exc:
             with self.lock:
-                self.job.update(phase='error', live=False, message=str(exc) or 'Capture failed')
+                self.job.update(phase='error', live=False, tracking=False, message=str(exc) or 'Capture failed')
         finally:
             with self.lock:
                 self.token = None
@@ -135,7 +148,7 @@ class ReceiverApp:
     def stream_start(self, token):
         with self.ready:
             self.ready.wait_for(lambda: self.token == token or self.closing, timeout=1.5)
-            if self.closing or self.token != token:
+            if self.closing or self.token != token or not self.job.get('live'):
                 return None
             return max(0, self.sequence - 3)
 
@@ -288,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
         host = self.headers.get('Host', '')
         if not self.valid_host() or self.headers.get('Origin') not in (None, 'http://' + host, 'https://' + host):
             return self.reply(403)
-        if self.path not in ('/api/capture', '/api/listen', '/api/keepalive', '/api/stop'):
+        if self.path not in ('/api/capture', '/api/listen', '/api/track', '/api/keepalive', '/api/stop'):
             return self.reply(404)
         if self.headers.get_content_type() != 'application/json':
             return self.reply(415)
@@ -300,7 +313,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ('/api/keepalive', '/api/stop'):
                 self.server.app.heartbeat(data, stop=self.path == '/api/stop')
             else:
-                token = self.server.app.start(data, live=self.path == '/api/listen')
+                token = self.server.app.start(data, live=self.path == '/api/listen', tracking=self.path == '/api/track')
                 if token:
                     return self.reply(202, json.dumps(token).encode(), 'application/json')
         except ValueError as exc:

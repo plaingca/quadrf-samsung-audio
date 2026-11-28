@@ -9,13 +9,17 @@ let connected = false;
 let pollTimer;
 let pollGeneration = 0;
 let liveToken = null;
+let trackingToken = null;
+let heartbeatAt = 0;
 let livePeaks = [];
 
 function controls() {
   for (const id of ["capture", "band", "gain", "antenna", "seconds"]) {
-    el(id).disabled = !connected || posting || busy || !!liveToken;
+    el(id).disabled = !connected || posting || busy || !!liveToken || !!trackingToken;
   }
-  el("live").disabled = posting || (!liveToken && (!connected || busy));
+  el("live").disabled = posting || !!trackingToken || (!liveToken && (!connected || busy));
+  el("locate").disabled = posting || (!trackingToken && (!connected || busy || !!liveToken));
+  el("locate").textContent = trackingToken ? "Stop tracking" : "Track both bands";
   el("live").textContent = liveToken ? "Stop listening" : "Listen live";
   el("test").disabled = !!liveToken;
   el("loop").disabled = !!liveToken;
@@ -137,6 +141,36 @@ el("live").onclick = async () => {
 };
 window.addEventListener("pagehide", stopLive);
 
+function stopTracking() {
+  if (!trackingToken) return;
+  const key = trackingToken;
+  trackingToken = null;
+  post("stop", key, true).catch(() => {});
+  controls();
+}
+window.addEventListener("pagehide", stopTracking);
+
+el("locate").onclick = async () => {
+  if (trackingToken) { stopTracking(); return; }
+  ++pollGeneration;
+  posting = true;
+  trackingToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
+  controls();
+  try {
+    const response = await post("track", {...options(), stream_key: trackingToken});
+    if (!response.ok) throw Error(await response.text() || "Could not start speaker tracking");
+    heartbeatAt = Date.now();
+    busy = true;
+  } catch (error) {
+    stopTracking();
+    showError(error.message);
+  } finally {
+    posting = false;
+    controls();
+    poll();
+  }
+};
+
 el("test").onclick = async () => {
   if (testing) { loadClip(); return; }
   testing = true;
@@ -223,7 +257,64 @@ function renderProtocol(job) {
   el("flag-note").textContent = n(p.set_flags) + " of the compared reply bits were set. The last check uses only cases where the current and previous audio exponents predict different bits.";
 }
 
+function sourceTable(name, band) {
+  const box = document.createElement("div");
+  const heading = document.createElement("h3");
+  heading.textContent = (name === "low" ? "5.2 GHz" : "5.8 GHz") + (band.visit ? " · pass " + band.visit : "");
+  box.append(heading);
+  if (!band.sources.length) {
+    const note = document.createElement("p");
+    note.className = "sub";
+    note.textContent = "No repeatable bursts in this reading.";
+    box.append(note);
+    return box;
+  }
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const label of ["Track", "Bearing", "Strongest input"]) {
+    const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.append(th);
+  }
+  const body = table.createTBody();
+  for (const s of band.sources) {
+    const tr = body.insertRow();
+    const label = document.createElement("th");
+    label.scope = "row";
+    label.textContent = {master:"Soundbar", early:"Early reply", late:"Late reply"}[s.kind];
+    const tags = Object.keys(s.tags || {}).sort();
+    if (tags.length) {
+      const tag = document.createElement("small");
+      tag.textContent = "RF tag " + tags.join(" / ");
+      label.append(tag);
+    }
+    const count = document.createElement("small");
+    count.textContent = s.checked.toLocaleString() + " bursts" + (!band.visit && !s.fresh ? " · last seen" : "");
+    label.append(count); tr.append(label);
+    const dir = tr.insertCell();
+    const angles = d => d.azimuth + "° / " + d.elevation + "°";
+    dir.textContent = s.direction ? angles(s.direction) : "Unresolved";
+    if (s.direction?.alternate) {
+      const alt = document.createElement("small"); alt.textContent = "or " + angles(s.direction.alternate); dir.append(alt);
+    }
+    const power = tr.insertCell();
+    const level = Math.max(...s.levels);
+    power.textContent = "A" + (s.levels.indexOf(level) + 1) + " · " + level.toFixed(1) + " dBFS";
+  }
+  box.append(table);
+  return box;
+}
+
+function renderSources(job) {
+  const liveBand = job.beam?.sources && job.band ? {[job.band]: {sources: job.beam.sources}} : {};
+  const bands = Object.entries(job.source_bands || liveBand);
+  el("source-bands").replaceChildren(...bands.map(([name, band]) => sourceTable(name, band)));
+  el("source-mode").textContent = job.tracking ? "Two-band scan" : job.live && bands.length ? "Live" : bands.length ? "Last reading" : "";
+  el("sources-note").textContent = bands.length || job.tracking
+    ? "Each reply track is a timing window on one band. RF tags can repeat. Bearings are azimuth / elevation. Physical speaker names are still unknown."
+    : "Listen live with the four-element beam to follow one band, or track both bands to look for all replies.";
+}
+
 function renderTelemetry(job) {
+  renderSources(job);
   renderSignal(job);
   renderProtocol(job);
   const beam = job.beam;
@@ -273,6 +364,13 @@ async function poll() {
     if (generation !== pollGeneration) return;
     connected = true;
     busy = ["receiving", "decoding"].includes(job.phase);
+    if (trackingToken && !posting) {
+      if (!job.tracking) stopTracking();
+      else if (Date.now() - heartbeatAt >= 3000) {
+        heartbeatAt = Date.now();
+        post("keepalive", trackingToken).catch(() => {});
+      }
+    }
     el("message").textContent = job.message + (job.short_read ? " · Partial RF capture" : "");
     renderTelemetry(job);
     if (liveToken && !posting && !job.live && !busy) stopLive();

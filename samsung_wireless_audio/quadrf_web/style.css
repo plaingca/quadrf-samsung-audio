@@ -62,6 +62,12 @@ dd { margin: 0; font-size: .98rem; } dl div:last-child { border: 0; }
 #protocol-checks dd { flex-shrink:0; }
 #protocol-checks a { color:#c4efa9; }
 #signal-panel { margin-top:14px; }
+#sources-panel { margin-top:14px; }
+#sources-panel h3 { margin:14px 0 4px; color:#c5efa9; font-size:1rem; }
+#sources-panel small { display:block; color:#bccbc0; font-size:.74rem; font-weight:400; }
+#sources-panel td, #sources-panel th { vertical-align:top; }
+#sources-panel td { padding-left:4px; }
+#sources-panel button { margin-top:12px; padding:8px 16px; }
 .signal-readings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:16px 0 10px; }
 .signal-readings span { display:block; font-size:.83rem; color:#bccbc0; }
 .signal-readings strong { display:block; font:600 clamp(1.08rem,3.4vw,1.8rem)/1.5 ui-monospace,monospace; color:#c5efa9; }

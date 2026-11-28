@@ -69,3 +69,19 @@ Each measurement uses two Hann-windowed 512-sample intervals on the nominal 20 M
 On one HW-Q990F, three separate reads across the 5.2 and 5.8 GHz pairs yielded 225 checked masters and 220 checked replies. None contained the unit's advertised AirPlay ID under those four representations. Of the 124 master information bits, the same 117 positions held constant over two low-band reads. Fixed framing, reserved bits and a unit-specific field could all produce that result. A labeled speaker-radio ID from the same unit, a pairing capture with a known change, or captures from independently identified units would help distinguish them. Ordinary playback may omit the pairing address entirely.
 
 A second series examined the radio headers directly. Across both bands, bits `[0,26)` and `[40,114)` stayed constant in all 287 checked masters. The first 26 bits also had exactly the same value in all 285 checked replies. That prefix alone cannot distinguish the sending soundbar from a replying speaker in this exchange. A common framing prefix and a shared pairing identifier are both compatible with these observations. Only one soundbar was available.
+
+## Speaker reply tracks
+
+Two protected reply bits, `[110,112)`, distinguish three observed reply groups on this installation. In two 5.8 GHz runs, **102 and 98** master exchanges contained both checked replies. Within every one of those pairs, bits 110 and 111 differed. Only positions 29, 30, 44, 45, 110 and 111 differed in any pair. Positions 110 and 111 were the only ones that differed in every pair in both runs.
+
+| Separately acquired validation data | RF tag | Checked replies |
+| --- | --- | ---: |
+| 5.2 GHz, late window | `11` | 333 across both RF channels |
+| 5.8 GHz, early window | `01` | 84 on the lower RF channel |
+| 5.8 GHz, late window | `10` | 144 on the lower RF channel |
+
+Within either high-band window, the two common reply categories had very similar relative phases across the four antennas. Between windows, both phases and per-element levels differed markedly. This supports tracking the two reply groups separately. A two-bit tag has only four possible values. The physical speaker names, persistence through re-pairing, and uniqueness across installations are unverified.
+
+The tracker assigns a reply to a window using its measured delay from the latest checked **same-channel** master in the same driver read, within 5 µs of either window center. This allows tracking when the other channel's closing master is weak. The stricter exchange statistics above still require the closing master. Tag bits are read independently after the timing assignment. A track can show multiple tag values. Neither tag nor bearing gates audio decoding.
+
+The array measures four-channel phase and power during the header of each source. The table exposes repeat observations, relative bearing estimates and the strongest receive element. An unresolved bearing means the measured phases did not support a direction on the array model. The strongest element is a receive antenna, not a left/right speaker label. Live observations expire after five missed receive windows. In two-band mode the receiver measures eight 100-ms reads per visit, rotates through the antennas for decoding, and replaces each band's results on the next pass. A missing reply in one pass can also reflect reception loss.

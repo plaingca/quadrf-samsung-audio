@@ -201,6 +201,40 @@ class WindowAudio:
         return start, length, pcm, quality, len(prior), sum(f.kept for _, f in prior)
 
 
+def track_speakers(gain, publish, stopping):
+    """Revisit both RF pairs. Rotate the decode antenna to also hear off-beam replies."""
+    trackers = {band: SpatialTracker(center) for band, center in MIDPOINT.items()}
+    visit = 0
+    while not stopping():
+        visit += 1
+        for band, tracker in trackers.items():
+            if stopping():
+                return
+            tracker.source_history.clear()
+            headers = samples = 0
+            with receiver(band, 'track', gain=gain, array=True) as (device, offset):
+                decoder = NativeDecoder(offset)
+                try:
+                    for i in range(8):
+                        if stopping():
+                            return
+                        read = device.read(WINDOW, timeout_us=500_000)
+                        if read.error in (OVERFLOW, TIMEOUT):
+                            continue
+                        if read.error:
+                            raise RuntimeError(f'Speaker tracking read failed (RX status {read.error}).')
+                        lanes = read.samples
+                        frames = decoder.decode(lanes[i % 4])
+                        tracker.observe_sources(lanes, frames, offset)
+                        samples += lanes.shape[1]
+                        headers += len(frames)
+                finally:
+                    decoder.close()
+            if samples == 0:
+                raise RuntimeError('QuadRF returned no samples while tracking speakers.')
+            publish(band, visit, tracker.source_readings(survey=True), headers, samples / RATE)
+
+
 def monitor(band, antenna, seconds, progress, publish, stopping, beam_status=None, gain=None):
     array = antenna == 'track'
     pending = queue.Queue(maxsize=3)

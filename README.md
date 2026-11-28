@@ -40,6 +40,14 @@ In **Soundbar signal**, watch **SNR** while moving or aiming the QuadRF. A highe
 
 The wireless speaker-link ID is still an open question. [Signal measurements and identity investigation](docs/protocol.md#signal-strength-and-soundbar-identity)
 
+### Track the speakers
+
+In **Soundbar and speaker replies**, tap **Track both bands**. The QuadRF revisits the two RF pairs and shows the soundbar master and each repeatable speaker reply, with its observed RF tag, bearing when resolved, and strongest antenna. On our system the three reply tracks carried tags `11`, `01` and `10`. Their left, right and subwoofer assignments are unverified. Each band heading shows its latest completed pass.
+
+Use **Stop tracking** before starting audio. During **Listen live** with **Track transmitter**, the same panel follows replies on the selected audio band. [How the receiver distinguishes replies](docs/protocol.md#speaker-reply-tracks)
+
+<img src="docs/screenshots/speaker-tracks.png" width="620" alt="Two-band scan showing the soundbar master on each band and three separate speaker reply tracks with RF tags 11, 01 and 10.">
+
 The decoder has been tested with the HW-Q990F. Speaker assignments and the source audio clock are still under investigation. Bearing is relative to the face of the QuadRF. [Receiver and beamforming guide](docs/quadrf.md)
 
 ## Inside the speaker link
