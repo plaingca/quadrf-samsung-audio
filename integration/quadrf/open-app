@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+curl --fail --silent --show-error --max-time 40 -X POST \
+    'http://127.0.0.1:8080/api/apps/start?app=samsung-audio' >/dev/null
+exec xdg-open 'http://localhost:8097/'

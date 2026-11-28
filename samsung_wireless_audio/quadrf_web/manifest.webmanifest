@@ -1,0 +1,9 @@
+{
+  "name": "QuadRF Samsung Audio",
+  "short_name": "Samsung Audio",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#111815",
+  "theme_color": "#111815",
+  "icons": [{"src": "icon.png", "sizes": "192x192", "type": "image/png"}]
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Samsung wireless audio receiver for QuadRF
+After=load-quadrf.service
+
+[Service]
+Type=simple
+User=dietpi
+WorkingDirectory=/usr/lib/quadrf-samsung-audio
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+ExecStart=/usr/bin/python3 -m samsung_wireless_audio.quadrf_app --bind 0.0.0.0 --port 8097
+TimeoutStopSec=30

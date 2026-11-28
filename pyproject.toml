@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=66"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quadrf-samsung-audio"
+dynamic = ["version"]
+description = "Mobile audio receiver and beam tracking for the Samsung HW-Q990F on QuadRF"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "GPL-2.0-only"}
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.scripts]
+samsung-audio-quadrf = "samsung_wireless_audio.quadrf_app:main"
+
+[tool.setuptools]
+packages = ["samsung_wireless_audio"]
+
+[tool.setuptools.dynamic]
+version = {attr = "samsung_wireless_audio.__version__"}
+
+[tool.setuptools.package-data]
+samsung_wireless_audio = ["quadrf_web/*"]

@@ -1,0 +1,65 @@
+name: Test and package
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test and build on Debian ARM64
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e OPENBLAS_NUM_THREADS=1 debian:bookworm bash -euc '
+            apt-get update -qq
+            apt-get install -y --no-install-recommends g++ python3-numpy python3-scipy ffmpeg
+            python3 -m unittest discover -s tests
+            bash examples/smoke.sh
+            python3 integration/quadrf/build_deb.py dist
+            mv dist/*_arm64.deb dist/quadrf-samsung-audio_arm64.deb
+            dpkg-deb -x dist/quadrf-samsung-audio_arm64.deb /tmp/installed
+            cd /tmp/installed/usr/lib/quadrf-samsung-audio
+            python3 -c "from samsung_wireless_audio.quadrf_native import NativeDecoder; NativeDecoder(0).close()"
+            cd /src/dist
+            sha256sum quadrf-samsung-audio_arm64.deb > SHA256SUMS
+          '
+      - name: Check release tag against package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(dpkg-deb -f dist/quadrf-samsung-audio_arm64.deb Version)
+          test "$GITHUB_REF_NAME" = "v${version%-*}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quadrf-package
+          path: |
+            dist/quadrf-samsung-audio_arm64.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: quadrf-package
+      - name: Publish verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" quadrf-samsung-audio_arm64.deb SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "QuadRF Samsung Audio $GITHUB_REF_NAME" \
+            --notes "ARM64 Debian package for the QuadRF Pi 5. Follow the [install and listening instructions](https://github.com/$GITHUB_REPOSITORY#install-on-the-quadrf)."

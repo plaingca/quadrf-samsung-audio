@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Samsung Audio
+Comment=Capture and listen to a Samsung HW-Q990F speaker link
+Exec=/usr/lib/quadrf-samsung-audio/open-app
+Icon=quadrf-samsung-audio
+Terminal=false
+Categories=Audio;HamRadio;Science;
+X-QuadRF-Desktop=true

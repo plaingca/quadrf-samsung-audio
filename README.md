@@ -1,0 +1,46 @@
+# Samsung Audio for QuadRF
+
+Listen to a Samsung HW-Q990F wireless speaker link from a phone or desktop on the same network as your QuadRF. The app decodes audio on the board and streams it to a standard browser. Four-antenna tracking shows the signal’s direction relative to the array, per-antenna levels and estimated combining gain.
+
+## Install on the QuadRF
+
+Use a **QuadRF Pi 5 running the stock 64-bit DietPi image** with the QuadRF GUI and SoapySDR driver installed. Run these commands in a terminal **on the board**. APT installs the app and its dependencies, including FFmpeg.
+
+```sh
+release=https://github.com/plaingca/quadrf-samsung-audio/releases/latest/download
+curl -fL "$release/quadrf-samsung-audio_arm64.deb" -o quadrf-samsung-audio_arm64.deb &&
+curl -fL "$release/SHA256SUMS" -o quadrf-samsung-audio.SHA256SUMS &&
+sha256sum -c quadrf-samsung-audio.SHA256SUMS &&
+sudo apt install ./quadrf-samsung-audio_arm64.deb
+```
+
+You can also download the package on another computer and copy it to the board. [Latest release and checksums](https://github.com/plaingca/quadrf-samsung-audio/releases/latest)
+
+## Listen
+
+1. Start playing audio on the HW-Q990F. Open the **QuadRF app launcher** and choose **Samsung Audio**. The desktop shortcut opens the same app.
+2. On your phone, open **http://quadrf.local:8097/** while connected to the board’s network. If your board uses a different hostname, use its hostname or IP address.
+3. Start with **5.2 GHz pair**, **50 dB** and **Track transmitter**, then tap **Listen live**. Use **Stop listening** to release the receiver for another app.
+
+**Test sound** plays a left/right test tone through the browser, even without a speaker signal. If the tone plays but live audio is silent, check the **Reception** panel for accepted rows. Try the **5.8 GHz pair** while the soundbar is playing. **Capture clip** records a short excerpt for replay. The native player offers stereo, either stream pair, or mono.
+
+The decoder has been tested with the HW-Q990F. Speaker assignments and the source audio clock are still under investigation. Bearing is relative to the face of the QuadRF. [Receiver and beamforming guide](docs/quadrf.md)
+
+## Update or remove
+
+Stop listening, repeat the install commands, then stop and relaunch **Samsung Audio** in the QuadRF launcher. To uninstall, run `sudo apt remove quadrf-samsung-audio`. For startup errors, check `journalctl -u quadrf-samsung-audio -n 50 --no-pager`.
+
+## Build and test
+
+On a Debian ARM64 board with the QuadRF Pi 5 CPU, build the same package from source. On an x86-64 Debian build machine, install `g++-aarch64-linux-gnu` and set `CXX=aarch64-linux-gnu-g++` for the package build.
+
+```sh
+sudo apt install g++ python3 python3-numpy python3-scipy ffmpeg
+OPENBLAS_NUM_THREADS=1 python3 -m unittest discover -s tests
+bash examples/smoke.sh
+python3 integration/quadrf/build_deb.py dist
+```
+
+The tests and smoke example use generated inputs and run offline. The receiver opens the radio when you start a capture or a live session.
+
+Licensed under [GPL-2.0-only](LICENSE). [Source provenance and trademarks](NOTICE.md)

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111815">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Samsung Audio · QuadRF</title>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="brand"><img src="icon.png" width="30" height="30" alt="">QuadRF</div>
+    <span id="connection"><i></i>Connecting</span></header>
+  <main>
+    <header class="title"><p class="eyebrow">HW-Q990F RECEIVER</p><h1>Samsung Audio</h1></header>
+    <section class="player" aria-labelledby="player-title">
+      <div class="row"><h2 id="player-title">Playback</h2><span id="length" class="reading"></span></div>
+      <canvas id="wave" width="800" height="88" aria-hidden="true"></canvas>
+      <p id="track">Listen live or capture a clip to hear the speaker link.</p>
+      <audio id="audio" controls playsinline preload="metadata" aria-label="Audio player"></audio>
+      <div class="play-tools"><label>Output<select id="mix" disabled>
+        <option value="mix">All streams · stereo</option><option value="first">Streams 1 + 2</option>
+        <option value="second">Streams 3 + 4</option><option value="mono">All streams · mono</option>
+      </select></label><label class="check"><input id="loop" type="checkbox">Loop clip</label>
+      <button class="link" id="test" type="button">Test sound</button></div>
+      <p class="notice" id="play-error" role="status" hidden></p>
+    </section>
+    <div class="columns">
+      <section aria-labelledby="receiver-title"><h2 id="receiver-title">Capture</h2>
+        <form id="form"><div class="twocol"><label>Speaker band<select id="band"><option value="low">5.2 GHz pair</option><option value="high">5.8 GHz pair</option></select></label>
+          <label>RF gain<select id="gain"><option value="">Board setting</option><option value="20">20 dB</option><option value="30">30 dB</option><option value="40">40 dB</option><option value="50" selected>50 dB</option></select></label></div>
+          <p id="frequencies" class="sub">5154.35 / 5158.35 MHz</p>
+          <div class="twocol"><label>Receive beam<select id="antenna"><option value="track">Track transmitter</option><option value="1">Antenna 1</option><option value="2">Antenna 2</option><option value="3">Antenna 3</option><option value="4">Antenna 4</option></select></label>
+            <label>Clip length<select id="seconds"><option value="0.5" selected>0.5 seconds</option><option value="1">1 second</option><option value="2">2 seconds</option></select></label></div>
+          <div class="actions"><button type="button" id="live" class="primary" disabled>Listen live</button>
+            <button id="capture" class="secondary" disabled>Capture clip</button></div>
+        </form>
+      </section>
+      <section class="reception" aria-labelledby="status-title"><h2 id="status-title">Reception</h2>
+        <p id="message" role="status">Connecting to receiver…</p>
+        <progress id="progress" max="1" value="0" aria-label="Capture processing progress"></progress>
+        <dl><div id="lock-row" hidden><dt id="lock-label">Transmitter lock</dt><dd id="lock">Searching</dd></div>
+          <div id="master-row" hidden><dt>Checked beam masters</dt><dd id="masters">0</dd></div>
+          <div><dt>Checked headers</dt><dd id="headers">0</dd></div>
+          <div><dt>Accepted rows</dt><dd id="blocks">0</dd></div>
+          <div><dt>RF processed</dt><dd id="captured">—</dd></div>
+          <div id="drop-row" hidden><dt>Dropped RF windows</dt><dd id="dropped">0</dd></div></dl>
+        <dl id="stream-health" hidden><div><dt>Decode / RF window</dt><dd id="speed">—</dd></div>
+          <div><dt>RF read faults</dt><dd id="faults">—</dd></div>
+          <div><dt>Recovered by stream</dt><dd id="coverage">—</dd></div></dl>
+      </section>
+    </div>
+    <section id="array-panel" hidden aria-labelledby="array-title">
+      <h2 id="array-title">Receive beam</h2><p id="bearing">Awaiting direction</p>
+      <div class="beam-grid"><div><div class="sky" aria-hidden="true"><span class="axis-up">Up</span><span class="axis-left">Left</span><span class="axis-right">Right</span><i id="point" hidden></i><i id="alternate" hidden></i></div>
+        <p class="sub" id="angle-note"></p></div><div>
+        <dl><div><dt>Inter-element coherence</dt><dd id="coherence">—</dd></div>
+        <div><dt>Estimated combining gain</dt><dd id="gain-db">—</dd></div></dl>
+        <table><thead><tr><th>Element</th><th>RF level</th><th>RX phase</th></tr></thead><tbody><tr id="element-0"><th>1</th><td>—</td><td>—</td></tr><tr id="element-1"><th>2</th><td>—</td><td>—</td></tr><tr id="element-2"><th>3</th><td>—</td><td>—</td></tr><tr id="element-3"><th>4</th><td>—</td><td>—</td></tr></tbody></table>
+      </div></div>
+    </section>
+  </main>
+</body>
+</html>

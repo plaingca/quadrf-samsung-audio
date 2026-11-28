@@ -1,0 +1,11 @@
+{
+  "apps": [{
+    "id": "samsung-audio",
+    "name": "Samsung Audio",
+    "desktop_entry": "quadrf-samsung-audio.desktop",
+    "service": "quadrf-samsung-audio.service",
+    "exclusive": true,
+    "open": "http://localhost:8097/",
+    "ready_port": 8097
+  }]
+}

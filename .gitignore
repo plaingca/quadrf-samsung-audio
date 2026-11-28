@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+# Captures, packet exports, calibration and recovered audio stay outside Git.
+*.i8
+*.iq
+*.cf32
+*.cs16
+*.npy
+*.npz
+*.wav
+*.flac
+*.pcm
+*.jsonl
+captures/
+calibration/
+recordings/
+private/
+
+# Optional explicitly built offline accelerator.
+*.so
+*.o
+
+*.cs8
+*.deb

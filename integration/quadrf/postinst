@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+if [ -d /run/systemd/system ]; then systemctl daemon-reload; fi
+if [ -x /usr/lib/quadrf/sync-desktop-apps ]; then /usr/lib/quadrf/sync-desktop-apps; fi
