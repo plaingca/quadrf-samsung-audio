@@ -1,6 +1,12 @@
 # Samsung Audio for QuadRF
 
-Listen to a Samsung HW-Q990F wireless speaker link from a phone or desktop on the same network as your QuadRF. The app decodes audio on the board and streams it to a standard browser. Four-antenna tracking shows the signal’s direction relative to the array, per-antenna levels and estimated combining gain.
+Most people find their soundbar by looking under the TV. We used a four-element phased array.
+
+QuadRF listens to the Samsung HW-Q990F wireless speaker link, decodes the audio on the board, and streams it to a browser on your local network. **Track transmitter** also shows which direction the signal comes from and how much gain the four antennas get by working together. [Jump to installation](#install-on-the-quadrf)
+
+<img src="docs/screenshots/receive-beam.png" width="780" alt="QuadRF receive beam showing a signal 22° left and 8° up, with 93% coherence and 5.5 dB estimated combining gain.">
+
+The green dot is the estimated direction relative to the front of the array. In this room, “over there” turned out to be 22° left and 8° up.
 
 ## Install on the QuadRF
 
@@ -21,6 +27,10 @@ You can also download the package on another computer and copy it to the board. 
 1. Start playing audio on the HW-Q990F. Open the **QuadRF app launcher** and choose **Samsung Audio**. The desktop shortcut opens the same app.
 2. On your phone, open **http://quadrf.local:8097/** while connected to the board’s network. If your board uses a different hostname, use its hostname or IP address.
 3. Start with **5.2 GHz pair**, **50 dB** and **Track transmitter**, then tap **Listen live**. Use **Stop listening** to release the receiver for another app.
+
+<img src="docs/screenshots/mobile-player.png" width="340" alt="Mobile browser playing the live four-antenna stream, with a waveform, playback controls, and stereo output selected.">
+
+The QuadRF delivers 20 million samples per antenna every second. The phone gets a play button and takes all the credit.
 
 **Test sound** plays a left/right test tone through the browser, even without a speaker signal. If the tone plays but live audio is silent, check the **Reception** panel for accepted rows. Try the **5.8 GHz pair** while the soundbar is playing. **Capture clip** records a short excerpt for replay. The native player offers stereo, either stream pair, or mono.
 
