@@ -167,6 +167,22 @@ el("band").onchange = () => {
   el("frequencies").textContent = el("band").value === "low" ? "5154.35 / 5158.35 MHz" : "5837.35 / 5841.35 MHz";
 };
 
+function renderSignal(job) {
+  const s = job.signal;
+  const reading = (v, unit) => v == null ? "—" : v.toFixed(1) + " " + unit;
+  el("signal-state").textContent = job.live ? "Live" : s ? "Last reading" : "";
+  el("signal-snr").textContent = reading(s?.snr_db, "dB");
+  el("signal-rssi").textContent = reading(s?.rssi_dbfs, "dBFS");
+  let note = "Start listening or capture a clip to measure the soundbar.";
+  if (s?.bursts) {
+    note = "Background " + reading(s.floor_dbfs, "dBFS") + " · " + s.bursts + " measured bursts. ";
+    if (s.clipped) note += s.clipped + " reached the digital limit. Try less RF gain.";
+    else if (s.snr_db == null) note += "Too little separation or background energy to estimate SNR.";
+    else note += "Aim for a higher SNR. Compare signal strength at the same RF gain.";
+  } else if (s || job.live) note = "Waiting for a checked soundbar burst and a background sample.";
+  el("signal-note").textContent = note;
+}
+
 function renderProtocol(job) {
   const p = job.protocol;
   const hasFrames = p && p.masters + p.replies > 0;
@@ -208,6 +224,7 @@ function renderProtocol(job) {
 }
 
 function renderTelemetry(job) {
+  renderSignal(job);
   renderProtocol(job);
   const beam = job.beam;
   for (const id of ["lock-row", "master-row"]) el(id).hidden = !beam;
@@ -276,6 +293,7 @@ async function poll() {
   } catch {
     if (generation !== pollGeneration) return;
     connected = false;
+    el("signal-state").textContent = "Offline";
     el("message").textContent = "Receiver connection lost. Reconnecting…";
   } finally {
     controls();

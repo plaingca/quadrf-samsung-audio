@@ -4,6 +4,8 @@ Open **Samsung Audio**, tap **Listen live** or **Capture clip**, and scroll to *
 
 ## Reading an exchange
 
+The protocol panel starts collapsed. For antenna aiming, the signal readings sit directly below playback.
+
 | Event | What the receiver measures |
 | --- | --- |
 | Master | A 184-bit checked header. Six information bits give the block count per branch. A zero count is a body-free exchange. |
@@ -55,3 +57,15 @@ The fields have demonstrated correlations with timing and audio precision. Their
 ## Inspecting the numbers
 
 Read `GET /api/status` and look under `job.protocol`. Both the native live receiver and the Python clip decoder feed the same analyzer. The API reports aggregate observations without audio samples or raw header words. The tests build synthetic frames, including deliberately wrong predictions, absent rows and broken timing intervals. [Analyzer](../samsung_wireless_audio/quadrf_protocol.py) · [Exchange tests](../tests/test_quadrf_protocol.py)
+
+## Signal strength and soundbar identity
+
+**RSSI** is the received in-channel burst power in dBFS. Zero dBFS corresponds to a full-scale complex sinusoid at the decoder input. The **background** reading measures the same channel immediately before the burst. During live tracking, both use the exact combined signal fed to the decoder. Selecting one antenna measures that antenna. A clip uses the board's selected receive path. Receiver gain, AGC and beam weights affect these levels. Converting them to antenna-port dBm would require a measured RF calibration for each gain and receive path. [QuadRF hardware and gain controls](https://scalerf.com/docs/)
+
+Each measurement uses two Hann-windowed 512-sample intervals on the nominal 20 MS/s clock. The burst window starts 6.4 µs after a checked master begins. The background window starts 70 µs before it. The meter removes DC and integrates the same 4 MHz around the master channel in each spectrum. It samples up to eight eligible masters per processing window. RSSI and background average linear powers. Estimated SNR is `10 log10((burst − background) / background)` over the unclipped pairs. Interference present before the burst counts toward the background. A dash means the available samples cannot support the estimate. Live readings cover the most recently processed receive window, while a clip summarizes the capture.
+
+**RF identity investigation.** As a separate experiment we compared a known network identifier with checked speaker-link traffic. The local HW-Q990F advertised a 48-bit AirPlay `deviceid`. We searched for those 48 contiguous bits at every offset inside each checked information word, in either byte order and either bit order per byte.
+
+On one HW-Q990F, three separate reads across the 5.2 and 5.8 GHz pairs yielded 225 checked masters and 220 checked replies. None contained the unit's advertised AirPlay ID under those four representations. Of the 124 master information bits, the same 117 positions held constant over two low-band reads. Fixed framing, reserved bits and a unit-specific field could all produce that result. A labeled speaker-radio ID from the same unit, a pairing capture with a known change, or captures from independently identified units would help distinguish them. Ordinary playback may omit the pairing address entirely.
+
+A second series examined the radio headers directly. Across both bands, bits `[0,26)` and `[40,114)` stayed constant in all 287 checked masters. The first 26 bits also had exactly the same value in all 285 checked replies. That prefix alone cannot distinguish the sending soundbar from a replying speaker in this exchange. A common framing prefix and a shared pairing identifier are both compatible with these observations. Only one soundbar was available.

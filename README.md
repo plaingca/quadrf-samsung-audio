@@ -34,11 +34,17 @@ The QuadRF delivers 20 million samples per antenna every second. The phone gets 
 
 **Test sound** plays a left/right test tone through the browser, even without a speaker signal. If the tone plays but live audio is silent, check the **Reception** panel for accepted rows. Try the **5.8 GHz pair** while the soundbar is playing. **Capture clip** records a short excerpt for replay. The native player offers stereo, either stream pair, or mono.
 
+In **Soundbar signal**, watch **SNR** while moving or aiming the QuadRF. A higher reading means the soundbar stands farther above the local background. **RSSI** shows how strong the bursts are at the decoder in dBFS. Keep receiver gain fixed when comparing positions.
+
+<img src="docs/screenshots/signal.png" width="355" alt="Live soundbar burst measurements with estimated SNR, relative signal strength and in-channel background.">
+
+The wireless speaker-link ID is still an open question. [Signal measurements and identity investigation](docs/protocol.md#signal-strength-and-soundbar-identity)
+
 The decoder has been tested with the HW-Q990F. Speaker assignments and the source audio clock are still under investigation. Bearing is relative to the face of the QuadRF. [Receiver and beamforming guide](docs/quadrf.md)
 
 ## Inside the speaker link
 
-Scroll to **On-air protocol** during playback or after a clip. It shows the spacing between masters, when the speakers reply, and how often the protected header bits predict the reply timing and audio exponents. Apparently even the subwoofer has a meeting every 4.52 milliseconds. [Protocol field map and measurement method](docs/protocol.md)
+Expand **On-air protocol** during playback or after a clip. It shows the spacing between masters, when the speakers reply, and how often the protected header bits predict the reply timing and audio exponents. Apparently even the subwoofer has a meeting every 4.52 milliseconds. [Protocol field map and measurement method](docs/protocol.md)
 
 <img src="docs/screenshots/protocol.png" width="780" alt="Live protocol inspector showing profile 0/11, two reply categories in the late window, and the results of checking audio flags against decoded rows.">
 

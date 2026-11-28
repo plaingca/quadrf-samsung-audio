@@ -10,6 +10,7 @@ from . import reconstruct_speaker_audio as audio
 from .demodulator import RATE
 from .quadrf_native import NativeDecoder
 from .quadrf_protocol import PERIOD, ProtocolAnalysis
+from .quadrf_signal import LinkPower
 from .quadrf_receiver import MIDPOINT, receiver
 from .quadrf_spatial import SpatialTracker
 from .soapy import END_ABRUPT, OVERFLOW, TIMEOUT
@@ -211,6 +212,8 @@ def monitor(band, antenna, seconds, progress, publish, stopping, beam_status=Non
     with receiver(band, antenna, gain=gain, array=array) as (device, offset):
         decoder = NativeDecoder(offset)
         audio_windows = WindowAudio(decoder)
+        meter = LinkPower(offset)
+        pending_signal = None
 
         def receive():
             nonlocal dropped, faults
@@ -265,6 +268,9 @@ def monitor(band, antenna, seconds, progress, publish, stopping, beam_status=Non
                 else:
                     combined = raw
                 frames = decoder.decode(combined)
+                meter.reset()
+                meter.observe(combined, ((f.sample, f.channel) for f in frames if f.master))
+                previous_signal, pending_signal = pending_signal, meter.snapshot()
                 if tracker:
                     beam = tracker.update(raw, frames, offset)
                     if beam_status:
@@ -281,7 +287,7 @@ def monitor(band, antenna, seconds, progress, publish, stopping, beam_status=Non
                                else 'Listening for checked audio', headers=headers, blocks=blocks,
                                seconds=round(processed/RATE, 2), dropped=dropped, rx_faults=rx_faults,
                                decode_ms=round((time.perf_counter()-start)*1000, 1),
-                               window_ms=round(length/RATE*1000, 1), **quality)
+                               window_ms=round(length/RATE*1000, 1), signal=previous_signal, **quality)
                 # Preserve time for skipped reads while bounding latency after a long outage.
                 missing = min(base-end, RATE)
                 if missing > 0:

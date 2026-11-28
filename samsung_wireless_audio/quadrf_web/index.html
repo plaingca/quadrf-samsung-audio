@@ -28,6 +28,14 @@
       <button class="link" id="test" type="button">Test sound</button></div>
       <p class="notice" id="play-error" role="status" hidden></p>
     </section>
+    <section id="signal-panel" aria-labelledby="signal-title">
+      <div class="row"><h2 id="signal-title">Soundbar signal</h2><span class="reading" id="signal-state"></span></div>
+      <div class="signal-readings">
+        <div><span>Signal above noise · SNR</span><strong id="signal-snr">—</strong></div>
+        <div><span>Signal strength · RSSI</span><strong id="signal-rssi">—</strong></div>
+      </div>
+      <p class="sub" id="signal-note">Start listening or capture a clip to measure the soundbar.</p>
+    </section>
     <div class="columns">
       <section aria-labelledby="receiver-title"><h2 id="receiver-title">Capture</h2>
         <form id="form"><div class="twocol"><label>Speaker band<select id="band"><option value="low">5.2 GHz pair</option><option value="high">5.8 GHz pair</option></select></label>
@@ -63,7 +71,7 @@
       </div></div>
     </section>
     <section id="protocol-panel" aria-labelledby="protocol-title">
-      <div class="row"><h2 id="protocol-title">On-air protocol</h2><span class="reading" id="protocol-state"></span></div>
+      <details class="protocol-disclosure"><summary><h2 id="protocol-title">On-air protocol</h2> <span class="reading" id="protocol-state"></span></summary>
       <p class="sub" id="protocol-summary">Listen live or capture a clip to inspect the speaker exchange.</p>
       <div id="protocol-data" hidden>
         <div class="protocol-grid">
@@ -88,7 +96,7 @@
           <p class="sub" id="flag-note"></p>
           <a href="https://github.com/plaingca/quadrf-samsung-audio/blob/main/docs/protocol.md">Field map and measurement method</a>
         </details>
-      </div>
+      </div></details>
     </section>
   </main>
 </body>
