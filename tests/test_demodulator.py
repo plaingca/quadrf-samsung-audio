@@ -19,8 +19,9 @@ def pulse(alpha=.35, sps=40):
     return h
 
 
-def waveform(bits=184, count=0, cfo=0, offset=0):
-    info = (count << 1) if bits == 184 else 0x123456
+def waveform(bits=184, count=0, cfo=0, offset=0, info=None):
+    if info is None:
+        info = (count << 1) if bits == 184 else 0x123456
     header = protocol.encode_header(info, bits)
     serialized = np.array([(header >> i)&1 for i in range(bits-1, -1, -1)]).reshape(-1, 4)
     inverse_header, inverse_body = np.argsort(blocks.HEADER_MAP), np.argsort(blocks.BODY_MAP)

@@ -15,12 +15,19 @@ class Row(ct.Structure):
 
 class Frame(ct.Structure):
     _fields_ = [('sample', ct.c_int), ('match', ct.c_float)] + [
-        (key, ct.c_uint8) for key in ('channel', 'master', 'blocks', 'kept')] + [('rows', Row * 40)]
+        (key, ct.c_uint8) for key in ('channel', 'master', 'blocks', 'kept')] + [
+        ('info', ct.c_uint8 * 21), ('rows', Row * 40)]
+
+    @property
+    def information(self):
+        return int.from_bytes(bytes(self.info[:16 if self.master else 21]), 'big') >> 4
 
 
 class NativeDecoder:
     def __init__(self, offset, library=None):
         self.lib = ct.CDLL(str(library or Path(__file__).with_name('live_demod.so')))
+        if not hasattr(self.lib, 'swa_frame_size') or self.lib.swa_frame_size() != ct.sizeof(Frame):
+            raise RuntimeError('Native frame layout mismatch. Rebuild or reinstall the receiver package.')
         ptr = ct.c_void_p
         self.lib.swa_new.argtypes = [ct.c_double, ptr, ptr, ptr, ct.c_uint64, ct.c_uint64]
         self.lib.swa_new.restype = ptr

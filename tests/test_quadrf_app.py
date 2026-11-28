@@ -27,6 +27,8 @@ class QuadRFControls(unittest.TestCase):
             raw[start:start+40000] = np.rint(iq[:40000].view('f4').reshape(-1, 2)*24).astype('i1')
         result, clips = rx.decode_capture(raw, 'high', 0, lambda *args: None)
         self.assertEqual((result['headers'], result['blocks']), (7, 56))
+        self.assertEqual(result['protocol']['masters'], 7)
+        self.assertEqual(result['protocol']['intervals'], 0)  # Same RF channel throughout.
         self.assertEqual(set(clips), set(rx.MIXES))
         for mix, clip in clips.items():
             rate, pcm = wavfile.read(io.BytesIO(clip))
@@ -41,6 +43,7 @@ class QuadRFControls(unittest.TestCase):
         raw = np.rint(iq.view('f4').reshape(-1, 2)*24).astype('i1')
         result, clips = rx.decode_capture(raw, 'low', 0, lambda *args: None)
         self.assertEqual((result['headers'], result['blocks'], clips), (1, 0, {}))
+        self.assertEqual(result['protocol']['empty'], 1)
 
     def test_ring_slip_splits_audio_and_repeat_conflict_erases_only_disputed_row(self):
         iq, _ = waveform(count=4, offset=-2)

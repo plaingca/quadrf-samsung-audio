@@ -62,6 +62,34 @@
         <table><thead><tr><th>Element</th><th>RF level</th><th>RX phase</th></tr></thead><tbody><tr id="element-0"><th>1</th><td>—</td><td>—</td></tr><tr id="element-1"><th>2</th><td>—</td><td>—</td></tr><tr id="element-2"><th>3</th><td>—</td><td>—</td></tr><tr id="element-3"><th>4</th><td>—</td><td>—</td></tr></tbody></table>
       </div></div>
     </section>
+    <section id="protocol-panel" aria-labelledby="protocol-title">
+      <div class="row"><h2 id="protocol-title">On-air protocol</h2><span class="reading" id="protocol-state"></span></div>
+      <p class="sub" id="protocol-summary">Listen live or capture a clip to inspect the speaker exchange.</p>
+      <div id="protocol-data" hidden>
+        <div class="protocol-grid">
+          <div><h3>Master timing</h3>
+            <div class="protocol-metric" id="master-period">—</div>
+            <p class="sub" id="period-evidence"></p>
+            <p class="sub" id="master-profiles"></p>
+          </div>
+          <div><h3>Reply timing</h3>
+            <table><thead><tr><th>Window</th><th>Replies</th><th>Mean delay</th></tr></thead>
+              <tbody><tr id="slot-0"><th>Early</th><td>0</td><td>—</td></tr><tr id="slot-1"><th>Late</th><td>0</td><td>—</td></tr></tbody></table>
+            <p class="sub" id="unlinked"></p>
+          </div>
+        </div>
+        <details id="protocol-checks"><summary>What do the header bits predict?</summary>
+          <table id="category-table" hidden><caption>Observed replies by header field</caption>
+            <thead><tr><th>Master profile</th><th>Category</th><th>Early</th><th>Late</th></tr></thead>
+            <tbody id="reply-categories"></tbody></table>
+          <dl><div><dt>Reply window predicted correctly</dt><dd id="slot-hints">—</dd></div>
+            <div><dt>Audio flags matching primary rows</dt><dd id="precision-flags">—</dd></div>
+            <div><dt>Matches when the audio threshold changed</dt><dd id="changed-flags">—</dd></div></dl>
+          <p class="sub" id="flag-note"></p>
+          <a href="https://github.com/plaingca/quadrf-samsung-audio/blob/main/docs/protocol.md">Field map and measurement method</a>
+        </details>
+      </div>
+    </section>
   </main>
 </body>
 </html>

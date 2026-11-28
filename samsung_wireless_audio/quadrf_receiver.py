@@ -15,6 +15,7 @@ from scipy.signal import resample_poly
 from . import reconstruct_speaker_audio as audio
 from .demodulator import Demodulator, RATE
 from .quadrf_beam import BeamTracker, PHASES
+from .quadrf_protocol import ProtocolAnalysis
 from .reconstruct_speaker_audio import live_conceal
 from .soapy import SoapyDevice, END_ABRUPT
 
@@ -218,6 +219,7 @@ def decode_capture(raw, band, offset, progress, stopping=None, pool=None):
     """Only join packets within one driver read. Supply context at DSP window edges."""
     center = round(MIDPOINT[band] / 1e6)
     headers = blocks = 0
+    analysis = ProtocolAnalysis()
     with tempfile.TemporaryDirectory(prefix='quadrf-audio-') as work:
         root = Path(work)
         segments = []
@@ -230,6 +232,10 @@ def decode_capture(raw, band, offset, progress, stopping=None, pool=None):
                 if not start <= sample < end:
                     continue
                 headers += 1
+                header = packet['header']
+                analysis.observe(sample, packet['channel'], header['kind'] == 'master',
+                                 packet['blocks'], int(header['information_hex'], 16),
+                                 ((r['row_id'], r['scale']) for r in packet['rows']))
                 if packet['rows']:
                     # The CSI ring can slip even inside one untimestamped read.
                     # Keep delayed refinements on their own verified slot grid.
@@ -242,7 +248,7 @@ def decode_capture(raw, band, offset, progress, stopping=None, pool=None):
                     blocks += 1
             progress(end / len(raw), headers, blocks)
         metrics = dict(headers=headers, blocks=blocks, seconds=round(len(raw) / RATE, 3),
-                       cadence_breaks=max(0, len(segments) - 1))
+                       cadence_breaks=max(0, len(segments) - 1), protocol=analysis.snapshot())
         if not blocks:
             return {**metrics, 'message': ('Link detected. No checked audio rows in this capture.'
                                            if headers else 'No speaker frames detected. Try the other band or antenna.')}, {}

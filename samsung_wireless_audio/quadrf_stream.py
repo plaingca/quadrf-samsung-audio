@@ -9,12 +9,12 @@ import numpy as np
 from . import reconstruct_speaker_audio as audio
 from .demodulator import RATE
 from .quadrf_native import NativeDecoder
+from .quadrf_protocol import PERIOD, ProtocolAnalysis
 from .quadrf_receiver import MIDPOINT, receiver
 from .quadrf_spatial import SpatialTracker
 from .soapy import END_ABRUPT, OVERFLOW, TIMEOUT
 
 AUDIO_RATE = 42478
-PERIOD = 90400.6
 WINDOW = 2_000_000
 
 
@@ -138,9 +138,18 @@ class WindowAudio:
     def __init__(self, decoder):
         self.decoder = decoder
         self.timeline = Timeline()
+        self.analysis = ProtocolAnalysis()
         self.pending = None
         self.history = []
         self.joined = self.carry = False
+
+    def protocol_metrics(self, owned):
+        if not self.joined:
+            self.analysis.break_timing()
+        for sample, f in owned:
+            self.analysis.observe(sample, f.channel, f.master, f.blocks, f.information,
+                                  ((r.id, r.scale) for r in f.rows[:f.kept]))
+        return self.analysis.snapshot()
 
     def push(self, raw, frames, base, continuous):
         current = [(base+f.sample, f) for f in frames]
@@ -171,6 +180,7 @@ class WindowAudio:
                 current.sort(key=lambda pair: pair[0])
             future = [(t,f) for t,f in current if t < base+CONTEXT_RF] if join else []
             pcm, quality = self.timeline.render_context(self.history+prior+future, start, length, self.joined, self.carry)
+            quality['protocol'] = self.protocol_metrics(prior)
             result = start, length, pcm, quality, len(prior), sum(f.kept for _, f in prior)
             self.history = [(t,f) for t,f in prior if t >= base-CONTEXT_RF] if join else []
             self.joined = join
@@ -184,6 +194,7 @@ class WindowAudio:
             return None
         start, length, _, prior = self.pending
         pcm, quality = self.timeline.render_context(self.history+prior, start, length, self.joined, self.carry)
+        quality['protocol'] = self.protocol_metrics(prior)
         self.pending, self.history = None, []
         self.joined = self.carry = False
         return start, length, pcm, quality, len(prior), sum(f.kept for _, f in prior)

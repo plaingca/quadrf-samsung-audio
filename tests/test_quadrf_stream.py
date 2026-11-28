@@ -79,6 +79,8 @@ class StreamControls(unittest.TestCase):
         stream.push(head, [frame(i, 0) for i in range(3)], 0, False)
         first = stream.push(head, [frame(i, boundary) for i in (3, 4)], boundary, True)
         second = stream.finish()
+        self.assertEqual(first[3]['protocol']['masters'], 3)
+        self.assertEqual((second[3]['protocol']['masters'], second[3]['protocol']['intervals']), (5, 4))
         got = np.frombuffer(first[2]+second[2], '<i2').reshape(-1,4)[384:576, 0]
         rows = [dict(row_id=rid % 32, scale=scale, data_hex=(bytes([byte])*48).hex())
                 for slot in (2, 3, 4) for rid, scale, byte in groups[slot]]
@@ -205,6 +207,7 @@ class NativeControls(unittest.TestCase):
             final = stream.finish()
             pcm.append(final[2])
             self.assertEqual(checked+final[5], sum(f.kept for f in frames))
+            self.assertEqual(final[3]['protocol']['masters'], len(frames))
             np.testing.assert_array_equal(np.frombuffer(b''.join(pcm), '<i2'), np.frombuffer(expected, '<i2'))
 
     def test_reply_noise_and_sliced_input(self):
@@ -216,3 +219,13 @@ class NativeControls(unittest.TestCase):
         self.assertFalse(self.decoder.decode(noise))
         with self.assertRaises(ValueError):
             self.decoder.decode(noise[::2])
+
+    def test_checked_information_matches_all_transmitted_bits(self):
+        for bits in (184, 224):
+            info = ((1 << (bits-60)) - 1) ^ int('a5' * ((bits-60)//8), 16)
+            if bits == 184:
+                info &= ~(63 << 1)
+            iq, _ = waveform(bits=bits, offset=-2, info=info)
+            raw = np.rint(iq.view('f4').reshape(-1, 2)*24).astype('i1')
+            frame, = self.decoder.decode(raw)
+            self.assertEqual(frame.information, info)

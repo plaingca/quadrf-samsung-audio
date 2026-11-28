@@ -23,8 +23,10 @@ struct Frame {
     int sample;
     float match;
     uint8_t channel, master, blocks, kept;
+    uint8_t info[21]; // Big-endian information, left aligned to the last nibble.
     Row rows[40];
 };
+extern "C" int swa_frame_size() { return sizeof(Frame); }
 struct Filter {
     alignas(16) int8_t re[padded]{}, im[padded]{};
     C dot(const int8_t *src) const {
@@ -163,7 +165,7 @@ static Candidates acquire(const Decoder &d, const int8_t *raw, int rough, const 
     }
     return best;
 }
-static int header(const Timing &lo, const Timing &hi, int bytes, uint64_t coset, bool repair) {
+static int header(const Timing &lo, const Timing &hi, int bytes, uint64_t coset, bool repair, Frame &f) {
     constexpr uint8_t map[] = {0, 1, 3, 2};
     uint8_t word[28]{};
     for (int i = 0; i < bytes * 2; ++i)
@@ -173,6 +175,10 @@ static int header(const Timing &lo, const Timing &hi, int bytes, uint64_t coset,
     if (samsung_hard(word, bytes, repair) < 0)
         return -1;
     // The affine coset occupies only the low 60 check bits.
+    const int info_bytes = bytes - 7;
+    std::memset(f.info, 0, sizeof(f.info));
+    std::memcpy(f.info, word, info_bytes);
+    f.info[info_bytes - 1] &= 0xf0;
     return bytes == 23 ? ((int(word[14]) << 8 | word[15]) >> 5) & 63 : 0;
 }
 static void body(const Decoder &d, const int8_t *raw, int n, const Band &band, double cfo,
@@ -229,7 +235,7 @@ static bool candidate(const Decoder &d, const int8_t *raw, int n, int pt, int ch
                 if (!l.match || !h.match)
                     continue;
                 for (int kind = 0; kind < 2; ++kind) {
-                    int count = header(l, h, kind ? 28 : 23, d.cosets[kind], repair);
+                    int count = header(l, h, kind ? 28 : 23, d.cosets[kind], repair, f);
                     if (count < 0)
                         continue;
                     f.sample = std::lround((l.origin + h.origin) * .5);

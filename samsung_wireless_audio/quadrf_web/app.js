@@ -167,7 +167,48 @@ el("band").onchange = () => {
   el("frequencies").textContent = el("band").value === "low" ? "5154.35 / 5158.35 MHz" : "5837.35 / 5841.35 MHz";
 };
 
+function renderProtocol(job) {
+  const p = job.protocol;
+  const hasFrames = p && p.masters + p.replies > 0;
+  el("protocol-data").hidden = !hasFrames;
+  el("protocol-state").textContent = job.live ? "Live" : p ? "Last session" : "";
+  if (!hasFrames) {
+    el("protocol-summary").textContent = p || job.live
+      ? "No checked headers in this session yet."
+      : "Listen live or capture a clip to inspect the speaker exchange.";
+    return;
+  }
+  const n = value => value.toLocaleString();
+  const ratio = (matches, tested) => tested ? n(matches) + " / " + n(tested) : "No comparisons";
+  el("protocol-summary").textContent = n(p.masters) + " masters (" + n(p.empty) + " body-free) · " + n(p.replies) + " short replies";
+  el("master-period").textContent = p.mean_period_us == null ? "—" : (p.mean_period_us / 1000).toFixed(4) + " ms";
+  el("period-evidence").textContent = "Mean spacing across " + n(p.intervals) + " adjacent, alternating-channel intervals.";
+  const profiles = Object.entries(p.profiles).sort((a, b) => b[1] - a[1]);
+  el("master-profiles").textContent = profiles.length ? "Master bits 26 / 44–45: " + profiles.map(([bits, count]) => bits + " × " + n(count)).join(" · ") : "";
+  p.slots.forEach((slot, index) => {
+    const cells = el("slot-" + index).cells;
+    cells[1].textContent = n(slot.count);
+    cells[2].textContent = slot.mean_us == null ? "—" : slot.mean_us.toFixed(1) + " µs";
+  });
+  el("unlinked").textContent = n(p.unlinked) + " replies without a confirmed timing window.";
+  el("category-table").hidden = !p.categories.length;
+  el("reply-categories").replaceChildren(...p.categories.map(item => {
+    const row = document.createElement("tr");
+    const profile = document.createElement("th");
+    profile.scope = "row";
+    profile.textContent = item.profile;
+    row.appendChild(profile);
+    for (const value of [item.category, item.early, item.late]) row.insertCell().textContent = n(value);
+    return row;
+  }));
+  el("slot-hints").textContent = ratio(p.hint_matches, p.hints);
+  el("precision-flags").textContent = ratio(p.flag_matches, p.flags);
+  el("changed-flags").textContent = ratio(p.transition_matches, p.transitions);
+  el("flag-note").textContent = n(p.set_flags) + " of the compared reply bits were set. The last check uses only cases where the current and previous audio exponents predict different bits.";
+}
+
 function renderTelemetry(job) {
+  renderProtocol(job);
   const beam = job.beam;
   for (const id of ["lock-row", "master-row"]) el(id).hidden = !beam;
   el("array-panel").hidden = !(beam && ("measured" in beam || beam.phases));

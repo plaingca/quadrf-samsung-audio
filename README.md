@@ -36,6 +36,12 @@ The QuadRF delivers 20 million samples per antenna every second. The phone gets 
 
 The decoder has been tested with the HW-Q990F. Speaker assignments and the source audio clock are still under investigation. Bearing is relative to the face of the QuadRF. [Receiver and beamforming guide](docs/quadrf.md)
 
+## Inside the speaker link
+
+Scroll to **On-air protocol** during playback or after a clip. It shows the spacing between masters, when the speakers reply, and how often the protected header bits predict the reply timing and audio exponents. Apparently even the subwoofer has a meeting every 4.52 milliseconds. [Protocol field map and measurement method](docs/protocol.md)
+
+<img src="docs/screenshots/protocol.png" width="780" alt="Live protocol inspector showing profile 0/11, two reply categories in the late window, and the results of checking audio flags against decoded rows.">
+
 ## Update or remove
 
 Stop listening, repeat the install commands, then stop and relaunch **Samsung Audio** in the QuadRF launcher. To uninstall, run `sudo apt remove quadrf-samsung-audio`. For startup errors, check `journalctl -u quadrf-samsung-audio -n 50 --no-pager`.
